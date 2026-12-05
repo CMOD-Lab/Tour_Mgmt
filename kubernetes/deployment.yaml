@@ -1,0 +1,59 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tour-management
+  namespace: "{{NAMESPACE}}"
+  labels:
+    app: tour-management
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tour-management
+  template:
+    metadata:
+      labels:
+        app: tour-management
+    spec:
+      nodeSelector:
+        kubernetes.io/os: windows
+      containers:
+        - name: tour-management
+          image: "{{IMAGE_URI}}"
+          ports:
+            - containerPort: 80
+          env:
+            - name: ASPNET_ENV
+              value: "Production"
+            - name: DB_CONNECTION_STRING
+              valueFrom:
+                secretKeyRef:
+                  name: tour-management-secrets
+                  key: DB_CONNECTION_STRING
+            - name: AZURE_STORAGE_ACCOUNT_URL
+              value: "{{AZURE_STORAGE_ACCOUNT_URL}}"
+            - name: BLOB_CONTAINER_NAME
+              value: "{{BLOB_CONTAINER_NAME}}"
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "500m"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /Health.ashx
+              port: 80
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /Health.ashx
+              port: 80
+            initialDelaySeconds: 15
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 3

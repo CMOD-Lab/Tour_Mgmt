@@ -6,6 +6,8 @@ using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using Azure.Identity;
+using Azure.Storage.Blobs;
 
 namespace Tour_Management
 {
@@ -16,9 +18,9 @@ namespace Tour_Management
 
         }
        
-        protected void Register_Click(object sender, EventArgs e)
+        protected async void Register_Click(object sender, EventArgs e)
         {
-            SqlConnection conn = new SqlConnection(ConfigurationManager.ConnectionStrings["dbconnection"].ConnectionString);
+            SqlConnection conn = new SqlConnection(Environment.GetEnvironmentVariable("DB_CONNECTION_STRING"));
             conn.Open();
             string insertQuery = "insert into Tour(TOUR_NAME,PLACE,DAYS,PRICE,LOCATIONS,TOUR_INFO,pic) values(@TOUR_NAME,@PLACE,@DAYS,@PRICE,@LOCATIONS,@TOUR_INFO,@pic)";
             SqlCommand com = new SqlCommand(insertQuery, conn);
@@ -30,9 +32,17 @@ namespace Tour_Management
             com.Parameters.AddWithValue("@LOCATIONS", locations.Text);
             com.Parameters.AddWithValue("@TOUR_INFO", tour_info.Text);
 
-            FileUpload1.SaveAs(Server.MapPath("~/Tour_pics/") + FileUpload1.FileName);
+            string blobName = Guid.NewGuid().ToString() + "_" + FileUpload1.FileName;
+            var accountUrl = Environment.GetEnvironmentVariable("AZURE_STORAGE_ACCOUNT_URL");
+            var containerName = Environment.GetEnvironmentVariable("BLOB_CONTAINER_NAME") ?? "uploads";
+            var credential = new DefaultAzureCredential();
+            var containerClient = new BlobContainerClient(new Uri(accountUrl + "/" + containerName), credential);
+            using (var stream = FileUpload1.FileContent)
+            {
+                await containerClient.UploadBlobAsync(blobName, stream);
+            }
 
-             com.Parameters.AddWithValue("@pic", FileUpload1.FileName);
+             com.Parameters.AddWithValue("@pic", blobName);
 
 
             com.ExecuteNonQuery();

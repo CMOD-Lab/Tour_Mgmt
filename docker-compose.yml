@@ -1,0 +1,23 @@
+version: '3.9'
+
+services:
+  tour-management:
+    image: tour-management:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "80:80"
+    environment:
+      - ASPNET_ENV=Production
+      - ASPNETCORE_ENVIRONMENT=Production
+      - DB_CONNECTION_STRING=${DB_CONNECTION_STRING:?set DB_CONNECTION_STRING}
+      - AZURE_STORAGE_ACCOUNT_URL=${AZURE_STORAGE_ACCOUNT_URL:?set AZURE_STORAGE_ACCOUNT_URL}
+      - BLOB_CONTAINER_NAME=${BLOB_CONTAINER_NAME:-uploads}
+    volumes:
+      - tour-management-logs:C:\inetpub\logs
+      - tour-management-temp:C:\TempImageFiles
+
+volumes:
+  tour-management-logs:
+  tour-management-temp:
